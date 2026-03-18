@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NovaPay — Payment Gateway</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+<div class="bg-glow-blue"></div>
+
+<header>
+  <div class="logo">Quick<span>Pay</span></div>
+  <div class="header-right">
+    <div class="secure-badge">SSL SECURED · PCI DSS</div>
+    <button class="theme-toggle" id="themeToggle" title="Toggle light/dark mode">
+      <span id="themeIcon">☀️</span>
+    </button>
+  </div>
+</header>
+
+<div class="app">
+
+  <div class="card" id="mainCard">
+
+    <div class="locked-overlay" id="lockedOverlay">
+      <div class="locked-icon">🔒</div>
+      <div class="locked-msg">Session Locked</div>
+      <div class="locked-sub">Too many failed attempts</div>
+      <button class="unlock-btn" id="unlockBtn">Reset Session</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnCard">💳 Card Payment</button>
+      <button class="tab-btn" id="tabBtnBank">🏦 Bank Transfer</button>
+    </div>
+
+    <!-- ═══ CARD TAB ═══ -->
+    <div id="tabCard">
+      <div class="section-title">Card Payment</div>
+      <div class="section-sub">Enter your details and pay securely via Paystack</div>
+
+      <div class="card-visual" id="cardVisual">
+        <div class="cv-top">
+          <div class="cv-chip"></div>
+          <div class="cv-network" id="cvNetwork">——</div>
+        </div>
+        <div class="cv-number" id="cvNumber">•••• •••• •••• ••••</div>
+        <div class="cv-bottom">
+          <div>
+            <div class="cv-label">Card Holder</div>
+            <div class="cv-value" id="cvName">FULL NAME</div>
+          </div>
+          <div>
+            <div class="cv-label">Expires</div>
+            <div class="cv-value" id="cvExpiry">MM / YY</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rate-limit-bar" id="rateLimitBar">
+        <span>⚠ Failed attempts:</span>
+        <div class="attempt-dots">
+          <div class="attempt-dot" id="dot1"></div>
+          <div class="attempt-dot" id="dot2"></div>
+          <div class="attempt-dot" id="dot3"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Cardholder Name</label>
+        <input type="text" id="cardName" placeholder="John Doe" autocomplete="off"/>
+      </div>
+
+      <div class="form-group">
+        <label>Card Number</label>
+        <div class="input-wrapper">
+          <input type="text" id="cardNumber" placeholder="0000 0000 0000 0000" maxlength="19" autocomplete="off"/>
+          <span class="input-icon" id="cardIcon"></span>
+        </div>
+        <div class="field-hint" id="cardNumberHint">Invalid card number</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="text" id="cardExpiry" placeholder="MM / YY" maxlength="7" autocomplete="off"/>
+          <div class="field-hint" id="cardExpiryHint">Invalid or expired date</div>
+        </div>
+        <div class="form-group">
+          <label>CVV</label>
+          <input type="password" id="cardCVV" placeholder="..." maxlength="4" autocomplete="off"/>
+          <div class="field-hint" id="cardCVVHint">CVV must be 3–4 digits</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Amount (₦)</label>
+        <input type="number" id="cardAmount" placeholder="0.00" min="1" autocomplete="off"/>
+      </div>
+
+      <div class="amount-display" id="cardFeeDisplay" style="display:none">
+        <div>
+          <div class="fee-label">Total Charge</div>
+          <div class="amount-main"><span class="amount-currency">₦</span><span id="cardTotal">0.00</span></div>
+        </div>
+        <div class="fee-breakdown">
+          Amount: <span id="feeAmount">₦0.00</span><br/>
+          Fee (1.5%, cap ₦2k): <span id="feeCharge">₦0.00</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address (for receipt)</label>
+        <input type="email" id="payerEmail" placeholder="you@example.com" autocomplete="off"/>
+      </div>
+
+      <button class="pay-btn" id="cardPayBtn">
+        <span class="btn-text">Pay Now</span>
+      </button>
+    </div>
+
+    <!-- ═══ BANK TRANSFER TAB ═══ -->
+    <div id="tabBank" style="display:none">
+      <div class="section-title">Bank Transfer</div>
+      <div class="section-sub">Send the exact amount to this account</div>
+
+      <div class="expiry-timer" id="expiryTimer">
+        <span class="expiry-icon">⏱</span>
+        <span>Invoice expires in</span>
+        <span class="expiry-countdown" id="expiryCountdown">15:00</span>
+      </div>
+
+      <div class="org-box">
+        <div class="org-box-header">
+          <span class="org-box-icon">🏦</span>
+          <span class="org-box-title">Recipient Account Details</span>
+        </div>
+
+        <div class="org-row">
+          <span class="org-label">Account Name</span>
+          <span class="org-value">Chidinma Peace</span>
+        </div>
+
+        <div class="org-row">
+          <span class="org-label">Bank</span>
+          <span class="org-value">UBA</span>
+        </div>
+
+        <div class="org-row">
+          <span class="org-label">Account Number</span>
+          <div class="org-acct-wrap">
+            <span class="org-value org-acct" id="orgAcctNo">2213880323</span>
+            <button class="clipboard-btn" id="copyAcctBtn">
+              <svg id="clipIconSvg" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <svg id="clipCheckSvg" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span id="clipLabel">Copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="org-row">
+          <span class="org-label">Amount Due</span>
+          <span class="org-value org-amount-due" id="invoiceAmount">Generating...</span>
+        </div>
+
+        <div class="org-row">
+          <span class="org-label">Invoice Ref</span>
+          <span class="org-value org-ref" id="invoiceRef">—</span>
+        </div>
+      </div>
+
+      <div class="copied-toast" id="copiedToast">✅ Copied to clipboard!</div>
+
+      <div class="poll-status" id="pollStatus" style="display:none">
+        <div class="poll-bar"><div class="poll-fill" id="pollFill"></div></div>
+        <div class="poll-label" id="pollLabel">Checking payment with bank...</div>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address (for receipt)</label>
+        <input type="email" id="bankPayerEmail" placeholder="you@example.com" autocomplete="off"/>
+      </div>
+
+      <button class="pay-btn" id="bankPayBtn">
+        <span class="btn-text">I've Sent the Transfer</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- HISTORY -->
+  <div>
+    <div class="card">
+      <div class="history-title">Transaction History</div>
+      <div id="historyList">
+        <div class="history-empty">No transactions yet</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon" id="modalIcon"></div>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-ref" id="modalRef"></div>
+    <div class="modal-actions">
+      <button class="modal-download-btn" id="modalDownloadBtn" style="display:none">⬇ Download Receipt</button>
+      <button class="modal-close-btn" id="modalCloseBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
